@@ -121,6 +121,15 @@ class ChatApi {
     timeout: 30,
   );
 
+  Future<ChatTurn> cancelTurn(ChatTurn turn) async {
+    final data = await _client.post(
+      '/chat/turns/${Uri.encodeComponent(turn.turnId)}/cancel',
+      body: {'session': turn.session, 'session_id': turn.sessionId},
+      timeout: 10,
+    );
+    return ChatTurn.fromJson(data);
+  }
+
   Future<ChatTurn> fetchTurn(String turnId) async {
     final data = await _client.get(
       '/chat/turns/${Uri.encodeComponent(turnId)}',

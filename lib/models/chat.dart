@@ -4,6 +4,7 @@ import '../api/utils.dart';
 class ChatTurn {
   final String turnId;
   final String session;
+  final String sessionId;
   final String scope;
   final String subjectId;
   final String subjectTitle;
@@ -19,6 +20,7 @@ class ChatTurn {
   const ChatTurn({
     required this.turnId,
     this.session = 'popup',
+    this.sessionId = '',
     this.scope = 'chat',
     this.subjectId = '',
     this.subjectTitle = '',
@@ -35,6 +37,7 @@ class ChatTurn {
   factory ChatTurn.fromJson(Map<String, dynamic> json) => ChatTurn(
     turnId: _text(json['turn_id']),
     session: _text(json['session']).isEmpty ? 'popup' : _text(json['session']),
+    sessionId: _text(json['session_id']),
     scope: _text(json['scope']).isEmpty ? 'chat' : _text(json['scope']),
     subjectId: _text(json['subject_id']),
     subjectTitle: decodeHtml(_text(json['subject_title'])),
@@ -108,6 +111,7 @@ class ChatTurn {
   }) => ChatTurn(
     turnId: turnId,
     session: session,
+    sessionId: sessionId,
     scope: scope,
     subjectId: subjectId,
     subjectTitle: subjectTitle,

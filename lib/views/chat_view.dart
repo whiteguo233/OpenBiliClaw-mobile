@@ -577,6 +577,8 @@ class _ChatViewState extends State<ChatView> {
               child: _markdown(theme, turn.reply),
             ),
           )
+        else if (turn.status == 'cancelled')
+          const Text('回复已停止')
         else if (turn.isPending)
           Align(
             alignment: Alignment.centerLeft,
@@ -599,6 +601,14 @@ class _ChatViewState extends State<ChatView> {
                   Text('后台处理中…', style: TextStyle(fontSize: 12)),
                 ],
               ),
+            ),
+          ),
+        if (provider.canStopHistoryTurn(turn))
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => provider.cancelResponse(turn),
+              child: const Text('停止回复'),
             ),
           ),
         for (final href in turn.sourceLoginLinks)
@@ -794,8 +804,10 @@ class _ChatViewState extends State<ChatView> {
               ),
             ),
             TextButton(
-              onPressed: provider.cancelResponse,
-              child: const Text('停止等待'),
+              onPressed: provider.canStopResponse
+                  ? provider.cancelResponse
+                  : null,
+              child: const Text('停止回复'),
             ),
           ],
         ),

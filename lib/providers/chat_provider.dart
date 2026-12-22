@@ -326,6 +326,20 @@ class ChatProvider extends ChangeNotifier {
     _safeNotify();
   }
 
+  ChatTurn? _stoppableTurn;
+  bool _stopping = false;
+  bool get canStopResponse =>
+      _responding && _stoppableTurn != null && _canStopTurn(_stoppableTurn!);
+
+  bool _canStopTurn(ChatTurn turn) =>
+      !_stopping &&
+      turn.isPending &&
+      turn.scope == 'chat' &&
+      turn.sessionId.isNotEmpty;
+
+  bool canStopHistoryTurn(ChatTurn turn) =>
+      _stoppableTurn?.turnId != turn.turnId && _canStopTurn(turn);
+
   Future<bool> sendMessage(String message) async {
     final value = message.trim();
     if (value.isEmpty || _responding) return false;
@@ -363,6 +377,7 @@ class ChatProvider extends ChangeNotifier {
         streaming: true,
       );
       _upsertTurn(started);
+      if (started.isPending) _stoppableTurn = started;
       _safeNotify();
       if (started.isPending) {
         await _streamResponse(started, generation);
@@ -380,16 +395,34 @@ class ChatProvider extends ChangeNotifier {
     } finally {
       if (generation == _responseGeneration) {
         _responding = false;
+        _stoppableTurn = null;
       }
       _safeNotify();
     }
   }
 
-  void cancelResponse() {
-    if (!_responding) return;
-    _responseGeneration += 1;
-    _responding = false;
+  Future<void> cancelResponse([ChatTurn? target]) async {
+    final turn = target ?? _stoppableTurn;
+    if (turn == null || !_canStopTurn(turn)) return;
+    final active = _stoppableTurn?.turnId == turn.turnId;
+    final generation = _responseGeneration;
+    _stopping = true;
     _safeNotify();
+    try {
+      final result = await _api.cancelTurn(turn);
+      if (active && generation != _responseGeneration) return;
+      _upsertTurn(result);
+      if (active && !result.isPending) {
+        _responseGeneration += 1;
+        _responding = false;
+        _stoppableTurn = null;
+      }
+    } catch (_) {
+      if (generation == _responseGeneration) _error = '未确认停止，请稍后重试';
+    } finally {
+      _stopping = false;
+      _safeNotify();
+    }
   }
 
   Future<void> _streamResponse(ChatTurn started, int generation) async {
@@ -433,6 +466,11 @@ class ChatProvider extends ChangeNotifier {
                 event.data['message']?.toString() ??
                 '对话执行失败',
           );
+        } else if (event.type == 'cancelled') {
+          _upsertTurn(started.copyWith(reply: '', status: 'cancelled'));
+          _safeNotify();
+          await _refreshTurn(started.turnId);
+          return;
         } else if (event.type == 'done') {
           final finalReply = event.data['reply']?.toString() ?? reply;
           _upsertTurn(started.copyWith(reply: finalReply, status: 'done'));
@@ -461,7 +499,9 @@ class ChatProvider extends ChangeNotifier {
       final current = await _api.fetchTurn(started.turnId);
       _upsertTurn(current);
       _safeNotify();
-      if (current.isDone || current.hasError) return;
+      if (current.isDone || current.hasError || current.status == 'cancelled') {
+        return;
+      }
       await Future<void>.delayed(const Duration(seconds: 2));
     }
     throw StateError('后台仍在处理，请稍后查看对话记录');

@@ -47,7 +47,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byType(TextField), findsOneWidget);
-      expect(find.text('停止等待'), findsOneWidget);
+      expect(find.text('停止回复'), findsOneWidget);
     },
   );
   for (final width in [402.0, 1024.0]) {
