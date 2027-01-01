@@ -22,7 +22,7 @@ dependencies:
   media_kit: ^1.1.11
   media_kit_video: ^2.0.1
   media_kit_libs_video: ^1.0.5
-  path_provider: ^2.1.5
+  path_provider: ^2.1.7
   # Danmaku engine used by the PiliPlus (biliplus) reference client. Scrolling,
   # track collision and removal are engine-driven, so danmaku can never vanish
   # mid-screen the way a hand-rolled overlay animation can.
